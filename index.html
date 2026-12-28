@@ -9,21 +9,18 @@ button{padding:10px 14px;margin:10px 6px 0 0;border:0;border-radius:8px;backgrou
 .card{background:#fff;padding:12px;border-radius:10px;margin-top:10px}
 </style></head><body>
 <h1>Saufi Property Empire</h1>
-<p>Isi listing, salin arahan, paste dalam app Claude.</p>
-<form id="f"></form>
+<p>Paste listing, tekan butang, lepas tu paste dalam app Claude.</p>
+<textarea id="in" rows="10" placeholder="Paste listing di sini"></textarea>
+<button type="button" id="go">Salin arahan</button>
 <h2>Senarai listing</h2><div id="list"></div>
 <textarea id="out" rows="8" hidden readonly></textarea>
 <script>
-const F=[["tajuk","Tajuk listing"],["jenis","Jenis hartanah"],["alamat","Alamat/kawasan"],["harga","Harga diminta"],["pegangan","Status pegangan"],["lot","Status lot"],["tanah","Keluasan tanah (kps)"],["binaan","Keluasan binaan (kps)"],["bilik","Bilik tidur"],["air","Bilik air"],["keadaan","Keadaan rumah"],["kemudahan","Kemudahan"],["nota","Maklumat tambahan"],["telefon","Nombor untuk dihubungi"],["status","Status"]];
-const S=["Draft","Active","Viewing","Offer Received","Sold","Withdrawn"];
-const f=document.getElementById("f"),list=document.getElementById("list"),out=document.getElementById("out");
-let data=[],edit=null;
+const inp=document.getElementById("in"),list=document.getElementById("list"),out=document.getElementById("out");
+let data=[];
 try{data=JSON.parse(localStorage.getItem("listings"))||[]}catch(e){}
-for(const [k,t] of F){const l=document.createElement("label");l.textContent=t;const i=document.createElement(k==="status"?"select":k==="nota"?"textarea":"input");i.name=k;if(k==="status")S.forEach(s=>i.add(new Option(s)));if(k==="tajuk")i.required=true;l.append(i);f.append(l)}
-const save=document.createElement("button");save.textContent="Simpan listing";f.append(save);
+function teks(o){return o.teks||Object.values(o).filter(Boolean).join("\n")}
 function store(){try{localStorage.setItem("listings",JSON.stringify(data))}catch(e){alert("Tak dapat simpan dalam browser ni.")}}
-f.onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(f));if(edit===null)data.push(o);else data[edit]=o;edit=null;store();f.reset();draw()};
-function arahan(o){return `Anda team AI hartanah untuk Muhd Saufi, Maxxan Realty Sdn Bhd E(1)1766. Balas dalam BM santai dan ringkas. Jangan reka fakta, harga, data transaksi atau jarak. Medan kosong tulis "Belum diberikan". Semua hasil ialah draf.
+function arahan(o){return `Anda team AI hartanah untuk Muhd Saufi, Maxxan Realty Sdn Bhd E(1)1766. Balas dalam BM santai dan ringkas. Jangan reka fakta, harga, data transaksi atau jarak. Maklumat yang tiada tulis "Belum diberikan". Semua hasil ialah draf.
 
 Beri enam bahagian:
 1. FARAH (Marketing): pembeli sasaran, strategi, platform, pelan tindakan.
@@ -31,14 +28,14 @@ Beri enam bahagian:
 3. FAID (Follow Up): skrip WhatsApp, soalan kelayakan, jawapan bantahan, jadual follow-up, checklist viewing.
 4. WANI (Analyst): analisis harga hanya dengan data yang ada, faktor nilai, perkara perlu disahkan.
 5. ACA (Listing Manager): rekod tersusun, status, maklumat tak lengkap.
-6. WANOT (Kelengkapan): medan kosong dan soalan untuk lengkapkan.
+6. WANOT (Kelengkapan): maklumat yang tiada dan soalan untuk lengkapkan.
 
 MAKLUMAT LISTING
-`+F.map(([k,t])=>`${t}: ${o[k]||"Belum diberikan"}`).join("\n")}
+`+teks(o)}
+async function salin(o){const t=arahan(o);try{await navigator.clipboard.writeText(t);alert("Dah disalin. Paste dalam app Claude.")}catch(e){out.hidden=false;out.value=t;out.select()}}
 function btn(t,fn){const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=fn;return b}
-function draw(){list.textContent=data.length?"":"Belum ada listing.";data.forEach((o,n)=>{const d=document.createElement("div");d.className="card";const h=document.createElement("b");h.textContent=o.tajuk+" ("+o.status+")";const p=document.createElement("div");p.textContent=[o.alamat,o.harga].filter(Boolean).join(" · ");
-d.append(h,p,btn("Salin arahan",async()=>{const t=arahan(o);try{await navigator.clipboard.writeText(t);alert("Dah disalin. Paste dalam app Claude.")}catch(e){out.hidden=false;out.value=t;out.select()}}),
-btn("Edit",()=>{edit=n;for(const [k] of F)f.elements[k].value=o[k]||"";scrollTo(0,0)}),
-btn("Padam",()=>{if(confirm("Padam listing ni?")){data.splice(n,1);edit=null;f.reset();store();draw()}}));list.append(d)})}
+function draw(){list.textContent=data.length?"":"Belum ada listing.";data.forEach((o,n)=>{const d=document.createElement("div");d.className="card";const h=document.createElement("b");h.textContent=teks(o).split("\n")[0].slice(0,60);
+d.append(h,document.createElement("br"),btn("Salin arahan",()=>salin(o)),btn("Padam",()=>{if(confirm("Padam listing ni?")){data.splice(n,1);store();draw()}}));list.append(d)})}
+document.getElementById("go").onclick=()=>{const t=inp.value.trim();if(!t){alert("Paste listing dulu.");return}const o={teks:t};if(!data.some(x=>x.teks===t)){data.unshift(o);store();draw()}salin(o)};
 draw();
 </script></body></html>
